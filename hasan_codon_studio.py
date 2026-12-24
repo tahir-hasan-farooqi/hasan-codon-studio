@@ -75,7 +75,8 @@ def hasan_enc(codons):
         n = sum(counts[c] for c in members)
         if n > 1:
             f = (n * sum((counts[c] / n) ** 2 for c in members) - 1) / (n - 1)
-            by_k.setdefault(len(members), []).append(f)
+            if f > 0:
+                by_k.setdefault(len(members), []).append(f)
     def mean(k, fallback):
         return sum(by_k[k]) / len(by_k[k]) if by_k.get(k) else fallback
     f2, f4, f6 = mean(2, 0.5), mean(4, 0.25), mean(6, 1/6)
@@ -97,11 +98,11 @@ def hasan_tm(seq, na_mm=50, primer_nm=250):
         if end in "AT":
             dh += 2.2; ds += 6.9
     ds += 0.368 * (len(seq) - 1) * math.log(na_mm / 1000)
-    nn = dh * 1000 / (ds + 1.987 * math.log(primer_nm / 1e9 / 4)) - 273.15
+    nn = dh * 1000 / (ds + 1.987 * math.log(primer_nm / 1e9 / 4)) - 273.15 if len(seq) > 1 else 0.0
     return {"wallace": wallace, "salt": salt, "nn": nn, "dH": dh, "dS": ds,
             "annealing": nn - 5, "gc_clamp": seq[-1] in "GC"}
 
-def hasan_orfs(seq, min_aa=10):
+def hasan_orfs(seq, min_aa=1):
     found = []
     for strand, s in (("+", seq), ("-", hasan_revcomp(seq))):
         for frame in range(3):
@@ -123,16 +124,25 @@ def hasan_orfs(seq, min_aa=10):
 
 def hasan_variant(seq, variant):
     v = variant.strip()
-    if "splice" in v.lower():
-        kind = "donor" if "donor" in v.lower() else "acceptor"
-        return {"type": f"Splice {kind}", "detail": "Splicing signal affected"}
+    m = re.fullmatch(r"splice\s+(donor|acceptor)", v, re.I)
+    if m:
+        return {"type": f"Splice {m.group(1).lower()}", "detail": "Splicing signal affected — check exon boundary"}
+    m = re.fullmatch(r"c\.(\d+)([+-]\d+)([ACGT])>([ACGT])", v, re.I)
+    if m:
+        donor = m.group(2).startswith("+")
+        kind = "donor" if donor else "acceptor"
+        return {"type": f"Splice {kind}", "detail": f"Intronic variant at c.{m.group(1)}{m.group(2)} — {kind} splicing signal affected"}
     m = re.fullmatch(r"c\.(\d+)([ACGT])>([ACGT])", v, re.I)
     if m:
         pos, ref, alt = int(m.group(1)), m.group(2).upper(), m.group(3).upper()
-        if seq[pos-1] != ref:
-            return {"type": "Reference mismatch", "detail": f"Sequence has {seq[pos-1]} at c.{pos}, not {ref}"}
         ci = (pos - 1) // 3
         old = seq[ci*3:ci*3+3]
+        if pos < 1 or len(old) < 3:
+            return {"type": "Out of range", "detail": "Position beyond coding sequence"}
+        if seq[pos-1] != ref:
+            return {"type": "Reference mismatch", "detail": f"Sequence has {seq[pos-1]} at c.{pos}, not {ref}"}
+        if ref == alt:
+            return {"type": "No change", "detail": f"Reference and alternate base are both {ref} at c.{pos}"}
         new = old[: (pos-1) % 3] + alt + old[(pos-1) % 3 + 1:]
         oa, na = HASAN_CODE[old], HASAN_CODE[new]
         if oa == na:
@@ -145,14 +155,57 @@ def hasan_variant(seq, variant):
             t = "Start-lost"
         else:
             t = "Missense"
-        return {"type": t, "detail": f"Codon {ci+1}: {old} ({oa}) -> {new} ({na})"}
+        return {"type": t, "detail": f"Codon {ci+1}: {old} ({oa}) → {new} ({na})"}
+    m = re.fullmatch(r"c\.(\d+)(?:_(\d+))?delins([ACGT]+)", v, re.I)
+    if m:
+        start = int(m.group(1)); end = int(m.group(2)) if m.group(2) else start
+        if start < 1 or end < start or end > len(seq):
+            return {"type": "Out of range", "detail": "Position beyond coding sequence"}
+        net = len(m.group(3)) - (end - start + 1)
+        t = "Frameshift delins" if net % 3 else "In-frame delins"
+        return {"type": t, "detail": f"{end-start+1} base(s) replaced by {len(m.group(3))} at c.{start} — reading frame {'shifts' if net % 3 else 'kept'}"}
+    m = re.fullmatch(r"c\.(\d+)(?:_(\d+))?dup([ACGT]*)", v, re.I)
+    if m:
+        start = int(m.group(1)); end = int(m.group(2)) if m.group(2) else start
+        n = end - start + 1
+        if start < 1 or end < start or end > len(seq):
+            return {"type": "Out of range", "detail": "Position beyond coding sequence"}
+        if m.group(3) and m.group(3).upper() != seq[start-1:end]:
+            return {"type": "Reference mismatch", "detail": f"Sequence has {seq[start-1:end]} at c.{start}{'_' + str(end) if m.group(2) else ''}, not {m.group(3).upper()}"}
+        t = "Frameshift dup" if n % 3 else "In-frame dup"
+        return {"type": t, "detail": f"{n} base(s) duplicated at c.{start} — reading frame {'shifts' if n % 3 else 'kept'}"}
     m = re.fullmatch(r"c\.(\d+)(?:_(\d+))?(del|ins)([ACGT]*)", v, re.I)
     if m:
-        n = len(m.group(4)) if m.group(3).lower() == "ins" else (
-            int(m.group(2)) - int(m.group(1)) + 1 if m.group(2) else 1)
-        t = "Frameshift" if n % 3 else "In-frame indel"
-        return {"type": f"{t} {m.group(3).lower()}", "detail": f"{n} base(s) at c.{m.group(1)}"}
-    return {"type": "Unrecognised", "detail": "Use c.6T>C, c.7del, c.7_8insA or splice donor"}
+        start = int(m.group(1)); end = int(m.group(2)) if m.group(2) else start
+        kind, bases = m.group(3).lower(), m.group(4).upper()
+        if kind == "ins":
+            if not m.group(2) or end != start + 1 or not bases:
+                return {"type": "Unrecognised", "detail": "Insertion needs two flanking positions, e.g. c.7_8insA"}
+            if start < 1 or end > len(seq):
+                return {"type": "Out of range", "detail": "Position beyond coding sequence"}
+            t = "Frameshift ins" if len(bases) % 3 else "In-frame ins"
+            return {"type": t, "detail": f"{len(bases)} base(s) inserted at c.{start}_{end} — reading frame {'shifts' if len(bases) % 3 else 'kept'}"}
+        n = end - start + 1
+        if start < 1 or end < start or end > len(seq):
+            return {"type": "Out of range", "detail": "Position beyond coding sequence"}
+        if bases and bases != seq[start-1:end]:
+            return {"type": "Reference mismatch", "detail": f"Sequence has {seq[start-1:end]} at c.{start}{'_' + str(end) if m.group(2) else ''}, not {bases}"}
+        t = "Frameshift del" if n % 3 else "In-frame del"
+        return {"type": t, "detail": f"{n} base(s) deleted at c.{start} — reading frame {'shifts' if n % 3 else 'kept'}"}
+    return {"type": "Unrecognised", "detail": "Use c.4A>G, c.7del, c.7_8insA, c.7dup, c.7_9delinsATG, c.100+1G>A or splice donor"}
+
+def hasan_cpb(codons):
+    if len(codons) < 2:
+        return 0.0
+    counts = Counter(codons)
+    pairs = Counter(zip(codons, codons[1:]))
+    total, seen = 0.0, 0
+    for (a, b), v in pairs.items():
+        exp = counts[a] / len(codons) * counts[b] / len(codons)
+        if exp > 0:
+            total += v * math.log((v / (len(codons) - 1)) / exp)
+            seen += v
+    return total / seen if seen else 0.0
 
 def hasan_analyse(seq, host="human", variant=""):
     seq = hasan_clean(seq)
@@ -181,9 +234,16 @@ def hasan_analyse(seq, host="human", variant=""):
         "revcomp": hasan_revcomp(seq), "tm": hasan_tm(seq),
         "cpg_oe": cpg_obs / cpg_exp if cpg_exp else 0,
         "gc_skew": (seq.count("G") - seq.count("C")) / max(1, seq.count("G") + seq.count("C")),
+        "at_skew": (seq.count("A") - seq.count("T")) / max(1, seq.count("A") + seq.count("T")),
+        "cpb": hasan_cpb(codons),
         "host_cai": {h: hasan_cai(codons, h) for h in HASAN_HOSTS},
         "orfs": hasan_orfs(seq),
     }
+    win = max(5, min(50, len(seq) // 10 or 5))
+    step = max(1, win // 2)
+    result["windows"] = [hasan_gc(seq[i:i+win]) for i in range(0, len(seq) - win + 1, step)]
+    result["win_size"] = win
+    result["win_step"] = step
     if variant:
         result["variant"] = hasan_variant(seq, variant)
     return result

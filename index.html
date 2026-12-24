@@ -2380,7 +2380,7 @@ body:not(.hasan-splash-done) .hasan-nav-links{opacity:1}
         if (v) { dH += v[0]; dS += v[1]; }
       }
       [seq[0], seq[seq.length - 1]].forEach(b => { if (b === 'A' || b === 'T') { dH += 2.2; dS += 6.9; } });
-      dS += 0.368 * (seq.length - 1) * Math.log(0.05); // 50 mM Na+ salt correction
+      dS += 0.368 * (seq.length - 1) * Math.log(0.05);
       const nn = seq.length > 1 ? (dH * 1000) / (dS + 1.987 * Math.log(250e-9 / 4)) - 273.15 : 0;
       return { wallace, salt, nn, dH, dS, annealing: nn - 5, clamp: 'GC'.includes(seq.slice(-1)) };
     }
@@ -2388,25 +2388,54 @@ body:not(.hasan-splash-done) .hasan-nav-links{opacity:1}
     function hasanVariant(seq, raw) {
       const v = String(raw || '').trim();
       if (!v) return { type: '—', detail: 'Enter a variant above' };
-      if (/splice/i.test(v)) return { type: /donor/i.test(v) ? 'Splice donor' : 'Splice acceptor/region', detail: 'Splicing signal affected — check exon boundary' };
-      let m = v.match(/c\.(\d+)([ACGT])>([ACGT])/i);
+      let m = v.match(/^splice\s+(donor|acceptor)$/i);
+      if (m) return { type: 'Splice ' + m[1].toLowerCase(), detail: 'Splicing signal affected — check exon boundary' };
+      m = v.match(/^c\.(\d+)([+-]\d+)([ACGT])>([ACGT])$/i);
+      if (m) {
+        const donor = m[2].startsWith('+');
+        return { type: donor ? 'Splice donor' : 'Splice acceptor', detail: `Intronic variant at c.${m[1]}${m[2]} — ${donor ? 'donor' : 'acceptor'} splicing signal affected` };
+      }
+      m = v.match(/^c\.(\d+)([ACGT])>([ACGT])$/i);
       if (m) {
         const pos = +m[1], ci = Math.floor((pos - 1) / 3), ref = seq.slice(ci * 3, ci * 3 + 3);
-        if (ref.length < 3) return { type: 'Out of range', detail: 'Position beyond coding sequence' };
+        if (pos < 1 || ref.length < 3) return { type: 'Out of range', detail: 'Position beyond coding sequence' };
         if (seq[pos - 1] !== m[2].toUpperCase()) return { type: 'Reference mismatch', detail: `Sequence has ${seq[pos - 1] || '—'} at c.${pos}, not ${m[2].toUpperCase()}` };
+        if (m[2].toUpperCase() === m[3].toUpperCase()) return { type: 'No change', detail: `Reference and alternate base are both ${m[2].toUpperCase()} at c.${pos}` };
         const alt = ref.split('');
         alt[(pos - 1) % 3] = m[3].toUpperCase();
         const a = alt.join('');
         const ra = HASAN_CODE[ref], aa = HASAN_CODE[a];
-        const type = ra === aa ? 'Synonymous' : aa === '*' ? 'Nonsense (stop-gained)' : ra === '*' ? 'Stop-lost' : ci === 0 ? 'Start-lost / missense' : 'Missense';
+        const type = ra === aa ? 'Synonymous' : aa === '*' ? 'Nonsense (stop-gained)' : ra === '*' ? 'Stop-lost' : ci === 0 && ra === 'M' ? 'Start-lost' : 'Missense';
         return { type, detail: `Codon ${ci + 1}: ${ref} (${ra}) → ${a} (${aa})` };
       }
-      m = v.match(/c\.(\d+)(?:_(\d+))?(del|ins)([ACGT]*)/i);
+      m = v.match(/^c\.(\d+)(?:_(\d+))?delins([ACGT]+)$/i);
       if (m) {
-        const len = m[3].toLowerCase() === 'ins' ? m[4].length : ((m[2] ? +m[2] : +m[1]) - +m[1] + 1);
-        return { type: len % 3 ? 'Frameshift ' + m[3].toLowerCase() : 'In-frame indel', detail: `${len} base(s) ${m[3].toLowerCase() === 'ins' ? 'inserted' : 'deleted'} at c.${m[1]} — reading frame ${len % 3 ? 'shifts' : 'kept'}` };
+        const start = +m[1], end = m[2] ? +m[2] : start;
+        if (start < 1 || end < start || end > seq.length) return { type: 'Out of range', detail: 'Position beyond coding sequence' };
+        const net = m[3].length - (end - start + 1);
+        return { type: net % 3 ? 'Frameshift delins' : 'In-frame delins', detail: `${end - start + 1} base(s) replaced by ${m[3].length} at c.${start} — reading frame ${net % 3 ? 'shifts' : 'kept'}` };
       }
-      return { type: 'Unrecognised', detail: 'Use c.4A>G, c.7del, c.7_8insA or splice donor' };
+      m = v.match(/^c\.(\d+)(?:_(\d+))?dup([ACGT]*)$/i);
+      if (m) {
+        const start = +m[1], end = m[2] ? +m[2] : start, len = end - start + 1;
+        if (start < 1 || end < start || end > seq.length) return { type: 'Out of range', detail: 'Position beyond coding sequence' };
+        if (m[3] && m[3].toUpperCase() !== seq.slice(start - 1, end)) return { type: 'Reference mismatch', detail: `Sequence has ${seq.slice(start - 1, end)} at c.${start}${m[2] ? '_' + end : ''}, not ${m[3].toUpperCase()}` };
+        return { type: len % 3 ? 'Frameshift dup' : 'In-frame dup', detail: `${len} base(s) duplicated at c.${start} — reading frame ${len % 3 ? 'shifts' : 'kept'}` };
+      }
+      m = v.match(/^c\.(\d+)(?:_(\d+))?(del|ins)([ACGT]*)$/i);
+      if (m) {
+        const start = +m[1], end = m[2] ? +m[2] : start, kind = m[3].toLowerCase(), bases = m[4].toUpperCase();
+        if (kind === 'ins') {
+          if (!m[2] || end !== start + 1 || !bases) return { type: 'Unrecognised', detail: 'Insertion needs two flanking positions, e.g. c.7_8insA' };
+          if (start < 1 || end > seq.length) return { type: 'Out of range', detail: 'Position beyond coding sequence' };
+          return { type: bases.length % 3 ? 'Frameshift ins' : 'In-frame ins', detail: `${bases.length} base(s) inserted at c.${start}_${end} — reading frame ${bases.length % 3 ? 'shifts' : 'kept'}` };
+        }
+        const len = end - start + 1;
+        if (start < 1 || end < start || end > seq.length) return { type: 'Out of range', detail: 'Position beyond coding sequence' };
+        if (bases && bases !== seq.slice(start - 1, end)) return { type: 'Reference mismatch', detail: `Sequence has ${seq.slice(start - 1, end)} at c.${start}${m[2] ? '_' + end : ''}, not ${bases}` };
+        return { type: len % 3 ? 'Frameshift del' : 'In-frame del', detail: `${len} base(s) deleted at c.${start} — reading frame ${len % 3 ? 'shifts' : 'kept'}` };
+      }
+      return { type: 'Unrecognised', detail: 'Use c.4A>G, c.7del, c.7_8insA, c.7dup, c.7_9delinsATG, c.100+1G>A or splice donor' };
     }
 
     function hasanCompute(rawSeq, host, rawVariant) {
@@ -2436,15 +2465,20 @@ body:not(.hasan-splash-done) .hasan-nav-links{opacity:1}
       const F = {};
       [2, 3, 4, 6].forEach(k => {
         const fs = [];
-        Object.values(HASAN_AA).filter(cs => cs.length === k).forEach(cs => {
+        Object.entries(HASAN_AA).filter(([aa, cs]) => aa !== '*' && cs.length === k).forEach(([aa, cs]) => {
           const tot = cs.reduce((a, c) => a + (counts[c] || 0), 0);
           if (tot > 1) {
             const ss = cs.reduce((a, c) => a + ((counts[c] || 0) / tot) ** 2, 0);
-            fs.push((tot * ss - 1) / (tot - 1));
+            const f = (tot * ss - 1) / (tot - 1);
+            if (f > 0) fs.push(f);
           }
         });
-        F[k] = fs.length ? fs.reduce((a, b) => a + b, 0) / fs.length : 1 / k;
+        F[k] = fs.length ? fs.reduce((a, b) => a + b, 0) / fs.length : null;
       });
+      if (F[2] === null) F[2] = 0.5;
+      if (F[4] === null) F[4] = 0.25;
+      if (F[6] === null) F[6] = 1 / 6;
+      if (F[3] === null) F[3] = (F[2] + F[4]) / 2;
       let enc = 2 + 9 / F[2] + 1 / F[3] + 5 / F[4] + 3 / F[6];
       enc = Math.min(61, Math.max(20, enc));
       let cpb = 0, pairs = 0;
@@ -2462,17 +2496,17 @@ body:not(.hasan-splash-done) .hasan-nav-links{opacity:1}
       });
       cpb = pairs ? cpb / pairs : 0;
       const orfs = [];
-      [
-        ['+1', seq], ['+2', seq.slice(1)], ['+3', seq.slice(2)],
-        ['-1', hasanRevComp(seq)], ['-2', hasanRevComp(seq).slice(1)], ['-3', hasanRevComp(seq).slice(2)]
-      ].forEach(([fr, s]) => {
-        for (let i = 0; i + 2 < s.length; i += 3) {
-          if (s.slice(i, i + 3) === 'ATG') {
-            for (let j = i; j + 2 < s.length; j += 3) {
-              if (['TAA', 'TAG', 'TGA'].includes(s.slice(j, j + 3))) {
-                orfs.push({ frame: fr, start: i + 1, end: j + 3, len: j + 3 - i });
-                break;
-              }
+      [['+', seq], ['-', hasanRevComp(seq)]].forEach(([strand, s]) => {
+        for (let frame = 0; frame < 3; frame++) {
+          let start = -1;
+          for (let i = frame; i + 2 < s.length; i += 3) {
+            const codon = s.slice(i, i + 3);
+            if (codon === 'ATG' && start < 0) start = i;
+            else if (['TAA', 'TAG', 'TGA'].includes(codon) && start >= 0) {
+              let a = start, b = i + 3;
+              if (strand === '-') { const t = a; a = n - b; b = n - t; }
+              orfs.push({ frame: strand + (frame + 1), start: a + 1, end: b, len: b - a });
+              start = -1;
             }
           }
         }
@@ -3033,7 +3067,7 @@ body:not(.hasan-splash-done) .hasan-nav-links{opacity:1}
         : ['ATG', 'CTG', 'GCC', 'GAG', 'AAG', 'GGC'].map(c => `<span class="hasan-codon-chip"><strong>${c}</strong> ${HASAN_AA_NAMES[HASAN_CODE[c]]}</span>`);
 
       const joined = items.join('');
-      track.innerHTML = joined + joined; // seamless loop
+      track.innerHTML = joined + joined;
     }
 
     function hasanRenderKPIs(r, host) {
@@ -3371,7 +3405,7 @@ body:not(.hasan-splash-done) .hasan-nav-links{opacity:1}
                   <table class="hasan-table">
                     <caption>Complete ATG → stop ORFs across +1/+2/+3 and -1/-2/-3 strands</caption>
                     <thead><tr><th scope="col">Frame</th><th scope="col">Range</th><th scope="col">Length</th><th scope="col">AA</th></tr></thead>
-                    <tbody>${r.orfs.slice(0, 8).map(o => `<tr><td>${o.frame}</td><td>${o.start}–${o.end}</td><td>${o.len} bp</td><td>${Math.floor(o.len / 3)}</td></tr>`).join('')}</tbody>
+                    <tbody>${r.orfs.slice(0, 8).map(o => `<tr><td>${o.frame}</td><td>${o.start}–${o.end}</td><td>${o.len} bp</td><td>${o.len / 3 - 1}</td></tr>`).join('')}</tbody>
                   </table>
                 </div>`
               : `<p class="hasan-interp">No complete ATG → stop (TAA/TAG/TGA) open reading frame found on either strand. Short primers or partial exons often lack a terminal stop.</p>`
@@ -3840,7 +3874,7 @@ body:not(.hasan-splash-done) .hasan-nav-links{opacity:1}
             `Detail: ${r.variant.detail}`,
             '',
             '--- 6-FRAME ORFS ---',
-            ...(r.orfs.length ? r.orfs.map(o => `  - Frame ${o.frame}: ${o.start}–${o.end} (${o.len} bp / ${Math.floor(o.len / 3)} aa)`) : ['  None found']),
+            ...(r.orfs.length ? r.orfs.map(o => `  - Frame ${o.frame}: ${o.start}–${o.end} (${o.len} bp / ${o.len / 3 - 1} aa)`) : ['  None found']),
             '',
             '--- TRANSLATED PROTEIN ---',
             r.protein,
