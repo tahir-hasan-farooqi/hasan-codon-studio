@@ -1,0 +1,148 @@
+{
+  "tool": "Hasan Codon Studio",
+  "version": "2.0.0",
+  "tier1_invariants": {
+    "max_rscu_family_error": 0.0,
+    "enc_midpoint_error": 0.0,
+    "enc_identity_error": 8.548717289613705e-15,
+    "oligo_count": 40,
+    "salt_monotonic_100pct": true,
+    "wallace_vs_santalucia_mae_c": 10.48,
+    "wallace_vs_santalucia_max_err_c": 19.04,
+    "hgvs_classes_passed": 10,
+    "hgvs_classes_total": 10
+  },
+  "tier2_biological_cases": {
+    "genes": [
+      {
+        "id": "H_sapiens_INS",
+        "organism": "Homo sapiens",
+        "accession": "NM_000207.3",
+        "length_bp": 333,
+        "gc_pct": 64.56,
+        "gc3s_pct": 79.25,
+        "enc": 37.66,
+        "enc_expected": 46.01,
+        "cpg_oe": 0.288,
+        "cai_human": 0.8425,
+        "cai_ecoli": 0.6537,
+        "cai_yeast": 0.496,
+        "cai_arabidopsis": 0.7155,
+        "top_kazusa_host": "human"
+      },
+      {
+        "id": "H_sapiens_HBB",
+        "organism": "Homo sapiens",
+        "accession": "NM_000518.5 (exons 1-2)",
+        "length_bp": 315,
+        "gc_pct": 56.19,
+        "gc3s_pct": 65.35,
+        "enc": 32.17,
+        "enc_expected": 55.66,
+        "cpg_oe": 0.164,
+        "cai_human": 0.8651,
+        "cai_ecoli": 0.6245,
+        "cai_yeast": 0.6095,
+        "cai_arabidopsis": 0.8022,
+        "top_kazusa_host": "human"
+      },
+      {
+        "id": "H_sapiens_GAPDH",
+        "organism": "Homo sapiens",
+        "accession": "NM_002046.7 (N-term)",
+        "length_bp": 240,
+        "gc_pct": 48.75,
+        "gc3s_pct": 61.04,
+        "enc": 46.27,
+        "enc_expected": 57.91,
+        "cpg_oe": 0.491,
+        "cai_human": 0.7939,
+        "cai_ecoli": 0.6222,
+        "cai_yeast": 0.6211,
+        "cai_arabidopsis": 0.8197,
+        "top_kazusa_host": "arabidopsis"
+      },
+      {
+        "id": "E_coli_lacZ",
+        "organism": "Escherichia coli",
+        "accession": "NC_000913.3 (alpha-frag)",
+        "length_bp": 222,
+        "gc_pct": 56.76,
+        "gc3s_pct": 50.75,
+        "enc": 44.0,
+        "enc_expected": 60.49,
+        "cpg_oe": 1.072,
+        "cai_human": 0.6904,
+        "cai_ecoli": 0.7185,
+        "cai_yeast": 0.5581,
+        "cai_arabidopsis": 0.7454,
+        "top_kazusa_host": "arabidopsis"
+      },
+      {
+        "id": "S_cerevisiae_ACT1",
+        "organism": "Saccharomyces cerevisiae",
+        "accession": "NM_001179927.1 (N-term)",
+        "length_bp": 240,
+        "gc_pct": 47.08,
+        "gc3s_pct": 34.67,
+        "enc": 33.31,
+        "enc_expected": 55.36,
+        "cpg_oe": 0.914,
+        "cai_human": 0.6766,
+        "cai_ecoli": 0.6042,
+        "cai_yeast": 0.8112,
+        "cai_arabidopsis": 0.8673,
+        "top_kazusa_host": "arabidopsis"
+      },
+      {
+        "id": "A_thaliana_RBCS1A",
+        "organism": "Arabidopsis thaliana",
+        "accession": "NM_105379.4 (N-term)",
+        "length_bp": 240,
+        "gc_pct": 52.5,
+        "gc3s_pct": 55.41,
+        "enc": 39.95,
+        "enc_expected": 59.88,
+        "cpg_oe": 0.763,
+        "cai_human": 0.7862,
+        "cai_ecoli": 0.5381,
+        "cai_yeast": 0.6643,
+        "cai_arabidopsis": 0.8605,
+        "top_kazusa_host": "arabidopsis"
+      }
+    ],
+    "use_case_heterologous_ins": {
+      "protein_identity_preserved": true,
+      "length_bp": 333,
+      "protein_aa": 111,
+      "native_human_cai": 0.8425,
+      "native_ecoli_cai": 0.6537,
+      "optimized_ecoli_cai": 1.0,
+      "ecoli_cai_gain": 0.3463,
+      "native_ecoli_fop_pct": 49.55,
+      "optimized_ecoli_fop_pct": 99.1,
+      "native_enc": 37.66,
+      "optimized_enc": 20.0
+    },
+    "use_case_clinical_hbb": {
+      "sickle_cell_c20A_T": {
+        "type": "Missense",
+        "detail": "Codon 7: GAG (E) → GTG (V)"
+      },
+      "thalassemia_c118C_T": {
+        "type": "Nonsense (stop-gained)",
+        "detail": "Codon 40: CAG (Q) → TAG (*)"
+      },
+      "thalassemia_IVS_I_1": {
+        "type": "Splice donor",
+        "detail": "Intronic variant at c.92+1 — donor splicing signal affected"
+      }
+    }
+  },
+  "tier3_throughput": {
+    "seq_1kb_bp": 1002,
+    "runtime_1kb_ms": 2.1,
+    "seq_10kb_bp": 10002,
+    "runtime_10kb_ms": 12.55
+  }
+}

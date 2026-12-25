@@ -26,6 +26,8 @@
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "Hasan Codon Studio",
+    "softwareVersion": "2.0.0",
+    "license": "https://opensource.org/licenses/MIT",
     "url": "https://tahir-hasan-farooqi.github.io/hasan-codon-studio/",
     "applicationCategory": "ScientificApplication",
     "operatingSystem": "Web Browser",
@@ -71,8 +73,8 @@
       --hasan-card-bg: linear-gradient(155deg, rgba(26, 19, 54, 0.82) 0%, rgba(14, 10, 32, 0.94) 100%);
       --hasan-input-bg: rgba(8, 6, 19, 0.86);
       --hasan-inset-bg: rgba(8, 6, 20, 0.72);
-      --hasan-topbar-bg: rgba(12, 9, 28, 0.82);
-      --hasan-popover-bg: rgba(14, 10, 34, 0.97);
+      --hasan-topbar-bg: rgba(12, 9, 28, 0.96);
+      --hasan-popover-bg: rgba(14, 10, 34, 0.98);
 
       --hasan-tx: #f0ebff;
       --hasan-tx-soft: #dcd3f8;
@@ -115,8 +117,8 @@
       --hasan-card-bg: linear-gradient(155deg, #ffffff 0%, #f6efff 100%);
       --hasan-input-bg: #ffffff;
       --hasan-inset-bg: #f4eeff;
-      --hasan-topbar-bg: rgba(255, 255, 255, 0.88);
-      --hasan-popover-bg: rgba(255, 255, 255, 0.98);
+      --hasan-topbar-bg: rgba(255, 255, 255, 0.96);
+      --hasan-popover-bg: rgba(255, 255, 255, 0.99);
 
       --hasan-tx: #1a1033;
       --hasan-tx-soft: #2e1d57;
@@ -130,13 +132,9 @@
       --hasan-rim: rgba(255, 255, 255, 0.9);
     }
 
+    /* Pure GPU-composited transform keyframes only for 120fps scroll */
     @keyframes hasan-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
     @keyframes hasan-logo-ring { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
-    @keyframes hasan-ring-glow { 0%, 100% { opacity: 0.42; } 50% { opacity: 0.88; } }
-    @keyframes hasan-shim { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
-    @keyframes hasan-dot-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.65; transform: scale(1.22); } }
-    @keyframes hasan-fade-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes hasan-wave-flow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 280; } }
     @keyframes hasan-ticker-scroll { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
     @keyframes hasan-btn-shine { from { transform: translateX(-140%) skewX(-18deg); } to { transform: translateX(340%) skewX(-18deg); } }
 
@@ -230,7 +228,7 @@
       padding: 16px 20px 64px;
     }
 
-    /* Sticky Top Command Bar */
+    /* Sticky Top Command Bar (solid high-opacity surface — zero backdrop-filter scroll recomposition) */
     .hasan-topbar {
       position: sticky;
       top: 12px;
@@ -244,9 +242,7 @@
       border-radius: var(--hasan-r-pill);
       background: var(--hasan-topbar-bg);
       border: 1.5px solid var(--hasan-glass-bd);
-      backdrop-filter: blur(18px) saturate(160%);
-      -webkit-backdrop-filter: blur(18px) saturate(160%);
-      box-shadow: 0 14px 36px -10px rgba(4, 2, 16, 0.52), 0 1px 0 var(--hasan-rim) inset;
+      box-shadow: 0 10px 26px -10px rgba(4, 2, 16, 0.45);
       flex-wrap: wrap;
     }
 
@@ -267,23 +263,25 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      contain: strict;
     }
 
     .hasan-mini-orbit {
       position: absolute;
-      inset: -3px;
+      inset: 0;
       border-radius: 50%;
       border: 1.5px dashed rgba(139, 92, 246, 0.62);
       pointer-events: none;
+      will-change: transform;
     }
 
     .hasan-mini-disc {
-      width: 32px;
-      height: 32px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
       object-fit: cover;
       display: block;
-      box-shadow: 0 0 12px rgba(139, 92, 246, 0.45);
+      will-change: transform;
     }
 
     .hasan-brand-text {
@@ -292,8 +290,7 @@
       font-size: 1.08rem;
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      background: linear-gradient(90deg, var(--hasan-pr), var(--hasan-pr2), var(--hasan-sky), var(--hasan-pr));
-      background-size: 200% auto;
+      background: linear-gradient(90deg, var(--hasan-pr), var(--hasan-pr2), var(--hasan-sky));
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
@@ -389,32 +386,16 @@
     body.hasan-motion-paused .hasan-icon-pause { display: none; }
     body.hasan-motion-paused .hasan-icon-play { display: block; }
 
-    /* Signature Glass Panel (Fast 120fps Layered Surface + Film Grain) */
+    /* Signature Glass Panel (Zero SVG filter noise for true 120fps scrolling) */
     .hasan-glass {
       position: relative;
       background: var(--hasan-panel);
       border: 1.5px solid var(--hasan-glass-bd);
       border-radius: var(--hasan-r-xl);
-      box-shadow:
-        0 20px 54px -16px rgba(4, 2, 18, 0.65),
-        0 0 36px -14px var(--hasan-card-glow),
-        0 1px 0 var(--hasan-rim) inset;
+      box-shadow: 0 14px 36px -14px rgba(4, 2, 18, 0.52), 0 1px 0 var(--hasan-rim) inset;
       padding: 28px;
       margin-block-end: 22px;
-      animation: hasan-fade-in 0.35s var(--hasan-ease) both;
     }
-
-    .hasan-glass::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.032'/%3E%3C/svg%3E");
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    .hasan-glass > * { position: relative; z-index: 1; }
 
     /* Hero + Signature Spinning Disc Logo */
     .hasan-hero {
@@ -425,17 +406,20 @@
 
     .hasan-disc-wrap {
       position: relative;
-      width: 146px;
-      height: 146px;
+      width: 162px;
+      height: 162px;
+      padding: 8px;
       margin: 0 auto 18px;
       display: flex;
       align-items: center;
       justify-content: center;
+      contain: strict;
     }
 
     .hasan-disc-wrap.hasan-disc-sm {
-      width: 108px;
-      height: 108px;
+      width: 124px;
+      height: 124px;
+      padding: 8px;
       margin-block-end: 14px;
     }
 
@@ -446,14 +430,14 @@
     }
 
     .hasan-disc-orbit--outer {
-      inset: -8px;
+      inset: 0;
       border: 1.8px dashed rgba(139, 92, 246, 0.58);
+      will-change: transform;
     }
 
     .hasan-disc-orbit--inner {
-      inset: -1px;
+      inset: 7px;
       border: 1.4px solid rgba(232, 121, 249, 0.44);
-      box-shadow: 0 0 24px rgba(139, 92, 246, 0.34);
     }
 
     .hasan-disc-mask {
@@ -464,7 +448,7 @@
       background: #0b081c;
       padding: 3px;
       background-image: linear-gradient(135deg, var(--hasan-pr), var(--hasan-pr2), var(--hasan-sky));
-      box-shadow: 0 12px 34px rgba(4, 2, 18, 0.65);
+      will-change: transform;
     }
 
     .hasan-disc-img {
@@ -480,28 +464,13 @@
     @media (prefers-reduced-motion: no-preference) {
       body:not(.hasan-motion-paused) .hasan-disc-orbit--outer,
       body:not(.hasan-motion-paused) .hasan-mini-orbit {
-        animation: hasan-logo-ring 11s linear infinite, hasan-ring-glow 3.2s ease-in-out infinite;
+        animation: hasan-logo-ring 14s linear infinite;
       }
       body:not(.hasan-motion-paused) .hasan-disc-mask {
-        animation: hasan-spin 16s linear infinite;
+        animation: hasan-spin 20s linear infinite;
       }
       body:not(.hasan-motion-paused) .hasan-mini-disc {
-        animation: hasan-spin 14s linear infinite;
-      }
-      body:not(.hasan-motion-paused) .hasan-brand-text,
-      body:not(.hasan-motion-paused) .hasan-title {
-        animation: hasan-shim 4s linear infinite;
-      }
-      body:not(.hasan-motion-paused) .hasan-live-dot {
-        animation: hasan-dot-pulse 2.2s ease-in-out infinite;
-      }
-      body:not(.hasan-motion-paused) .hasan-helix-wave {
-        stroke-dasharray: 18 10;
-        animation: hasan-wave-flow 16s linear infinite;
-      }
-      body:not(.hasan-motion-paused) .hasan-helix-wave-2 {
-        stroke-dasharray: 14 12;
-        animation: hasan-wave-flow 12s linear infinite reverse;
+        animation: hasan-spin 16s linear infinite;
       }
       body:not(.hasan-motion-paused) .hasan-ticker-track {
         animation: hasan-ticker-scroll 34s linear infinite;
@@ -618,6 +587,7 @@
     .hasan-ticker-viewport {
       flex: 1 1 auto;
       overflow: hidden;
+      contain: layout paint;
       mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
       -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
     }
@@ -855,9 +825,7 @@
       border-radius: 18px;
       border: 1.5px solid var(--hasan-glass-bd);
       background: var(--hasan-popover-bg);
-      backdrop-filter: blur(22px) saturate(170%);
-      -webkit-backdrop-filter: blur(22px) saturate(170%);
-      box-shadow: 0 24px 60px rgba(2, 1, 12, 0.72), 0 0 28px var(--hasan-card-glow);
+      box-shadow: 0 18px 42px rgba(2, 1, 12, 0.65);
       color: var(--hasan-tx);
       opacity: 0;
       transform: translateY(-6px) scale(0.98);
@@ -1094,14 +1062,14 @@
       border-radius: var(--hasan-r-lg);
       background: var(--hasan-card-bg);
       border: 1.5px solid var(--hasan-glass-bd);
-      box-shadow: 0 14px 34px -14px rgba(4, 2, 18, 0.55), 0 0 24px -12px var(--hasan-card-glow);
-      transition: transform 0.2s var(--hasan-spring), border-color 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 10px 24px -12px rgba(4, 2, 18, 0.45);
+      transition: transform 0.18s var(--hasan-ease), border-color 0.18s ease;
+      contain: layout style;
     }
 
     .hasan-kpi:hover {
-      transform: translateY(-3px);
+      transform: translateY(-2px);
       border-color: var(--hasan-pr2);
-      box-shadow: 0 18px 40px -12px rgba(4, 2, 18, 0.65), 0 0 28px -8px rgba(139, 92, 246, 0.36);
     }
 
     .hasan-kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-block-end: 6px; }
@@ -1146,7 +1114,8 @@
       border-radius: var(--hasan-r-xl);
       background: var(--hasan-card-bg);
       border: 1.5px solid var(--hasan-glass-bd);
-      box-shadow: 0 16px 40px -14px rgba(4, 2, 18, 0.52);
+      box-shadow: 0 10px 26px -12px rgba(4, 2, 18, 0.42);
+      contain: layout style;
     }
 
     .hasan-chart-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
@@ -1305,17 +1274,50 @@
       border-radius: var(--hasan-r-lg);
       background: var(--hasan-card-bg);
       border: 1.5px solid var(--hasan-glass-bd);
-      box-shadow: 0 14px 34px -14px rgba(4, 2, 18, 0.55);
-      transition: transform 0.2s var(--hasan-spring), border-color 0.2s ease, box-shadow 0.2s ease;
-      content-visibility: auto;
-      contain-intrinsic-size: auto 260px;
+      box-shadow: 0 10px 24px -12px rgba(4, 2, 18, 0.44);
+      transition: transform 0.18s var(--hasan-ease), border-color 0.18s ease;
+      contain: layout style;
     }
 
     .hasan-card:hover {
-      transform: translateY(-3px);
+      transform: translateY(-2px);
       border-color: var(--hasan-pr2);
-      box-shadow: 0 20px 44px -14px rgba(4, 2, 18, 0.68), 0 0 28px -10px rgba(139, 92, 246, 0.36);
     }
+
+    /* Defer off-screen below-the-fold sections for 120fps scrolling (Modern Web Guidance) */
+    #hasan-heatmap-section,
+    #hasan-metrics-section,
+    #hasan-validation-section,
+    .hasan-footer {
+      content-visibility: auto;
+      contain-intrinsic-size: auto none auto 420px;
+    }
+    @supports not (content-visibility: auto) {
+      #hasan-heatmap-section,
+      #hasan-metrics-section,
+      #hasan-validation-section,
+      .hasan-footer {
+        contain: layout style paint;
+      }
+    }
+
+    .hasan-val-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-block-start: 16px;
+    }
+    @media (max-width: 860px) { .hasan-val-grid { grid-template-columns: 1fr; } }
+
+    .hasan-val-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.85rem;
+      line-height: 1.65;
+      color: var(--hasan-tx-soft);
+    }
+    .hasan-val-list li { margin-block-end: 6px; }
+    .hasan-val-list li:last-child { margin-block-end: 0; }
 
     .hasan-card[hidden] { display: none; }
     .hasan-card-span2 { grid-column: span 2; }
@@ -1533,6 +1535,7 @@
         <li><a href="#hasan-charts">Charts</a></li>
         <li><a href="#hasan-heatmap-section">64-Codon Map</a></li>
         <li><a href="#hasan-metrics-section">22 Metrics</a></li>
+        <li><a href="#hasan-validation-section">Validation</a></li>
       </ul>
 
       <div class="hasan-topbar-right">
@@ -1619,6 +1622,7 @@
           <div class="hasan-presets" role="group" aria-label="Load sample sequences">
             <button type="button" class="hasan-chip-btn is-active" data-hasan-sample="demo">Demo CDS</button>
             <button type="button" class="hasan-chip-btn" data-hasan-sample="insulin">Human INS</button>
+            <button type="button" class="hasan-chip-btn" data-hasan-sample="hbb">Human HBB (HbS)</button>
             <button type="button" class="hasan-chip-btn" data-hasan-sample="ecoli">E. coli lacZ</button>
             <button type="button" class="hasan-chip-btn" data-hasan-sample="primer">PCR Primer (21 bp)</button>
             <button type="button" class="hasan-chip-btn" id="hasan-clear-btn">Clear</button>
@@ -1876,6 +1880,90 @@
 
         <div id="hasan-results" class="hasan-results-grid" role="tabpanel"></div>
       </section>
+
+      <section id="hasan-validation-section" class="hasan-glass" aria-labelledby="hasan-validation-heading" style="margin-block-start:24px;">
+        <div class="hasan-section-head">
+          <div>
+            <h2 id="hasan-validation-heading" class="hasan-section-title">Open Validation, Benchmarks &amp; Honest Limitations</h2>
+            <p class="hasan-section-sub">Reproducible v2.0.0 verification suite (<code>python benchmarks/benchmark_suite.py --verify</code>) and transparent methodological boundaries.</p>
+          </div>
+          <span class="hasan-badge hasan-badge-good">CI Verified · v2.0.0</span>
+        </div>
+
+        <div class="hasan-kpi-grid" style="margin-block-end:18px;">
+          <div class="hasan-kpi">
+            <div class="hasan-kpi-top"><span class="hasan-kpi-label">Python ↔ JS Parity</span><span class="hasan-badge hasan-badge-good">Exact</span></div>
+            <div class="hasan-kpi-val" style="color:var(--hasan-ok);">&lt; 10⁻⁹</div>
+            <p class="hasan-kpi-note">Max diff 8.88×10⁻¹⁶ across 14 cases &amp; 64 RSCU codons</p>
+          </div>
+          <div class="hasan-kpi">
+            <div class="hasan-kpi-top"><span class="hasan-kpi-label">RSCU &amp; Wright ENC</span><span class="hasan-badge hasan-badge-info">Exact</span></div>
+            <div class="hasan-kpi-val" style="color:var(--hasan-sky);">0.00</div>
+            <p class="hasan-kpi-note">Exact family conservation &amp; ENC neutral curve identity</p>
+          </div>
+          <div class="hasan-kpi">
+            <div class="hasan-kpi-top"><span class="hasan-kpi-label">HGVS Variant Suite</span><span class="hasan-badge hasan-badge-good">100%</span></div>
+            <div class="hasan-kpi-val" style="color:var(--hasan-pr2);">10 / 10</div>
+            <p class="hasan-kpi-note">Includes HBB HbS c.20A&gt;T, c.118C&gt;T &amp; c.92+1G&gt;A</p>
+          </div>
+          <div class="hasan-kpi">
+            <div class="hasan-kpi-top"><span class="hasan-kpi-label">Pure-Python Speed</span><span class="hasan-badge hasan-badge-violet">10 kb</span></div>
+            <div class="hasan-kpi-val">~12 ms</div>
+            <p class="hasan-kpi-note">Zero external dependencies · MIT License · CITATION.cff</p>
+          </div>
+        </div>
+
+        <div class="hasan-table-wrap" tabindex="0" role="region" aria-label="Multi-kingdom canonical CDS benchmark table" style="max-block-size:none;">
+          <table class="hasan-table">
+            <caption>Reproducible Tier 2 multi-kingdom canonical CDS benchmark (exact values in benchmarks/benchmark_results.json)</caption>
+            <thead>
+              <tr>
+                <th scope="col">Canonical Target</th>
+                <th scope="col">Organism</th>
+                <th scope="col">Length</th>
+                <th scope="col">GC%</th>
+                <th scope="col">ENC (Wright Exp)</th>
+                <th scope="col">Human CAI</th>
+                <th scope="col">E. coli CAI</th>
+                <th scope="col">Yeast CAI</th>
+                <th scope="col">Arabidopsis CAI</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>INS (NM_000207.3)</td><td>Homo sapiens</td><td>333 bp</td><td>64.6%</td><td>37.66 (46.01)</td><td>0.843</td><td>0.654</td><td>0.496</td><td>0.716</td></tr>
+              <tr><td>HBB (NM_000518.5)</td><td>Homo sapiens</td><td>315 bp</td><td>56.2%</td><td>32.17 (55.66)</td><td>0.865</td><td>0.625</td><td>0.610</td><td>0.802</td></tr>
+              <tr><td>GAPDH (NM_002046.7)</td><td>Homo sapiens</td><td>240 bp</td><td>48.8%</td><td>46.27 (57.91)</td><td>0.794</td><td>0.622</td><td>0.621</td><td>0.820</td></tr>
+              <tr><td>lacZ (NC_000913.3)</td><td>Escherichia coli</td><td>222 bp</td><td>56.8%</td><td>44.00 (60.49)</td><td>0.690</td><td>0.719</td><td>0.558</td><td>0.745</td></tr>
+              <tr><td>ACT1 (NM_001179927.1)</td><td>S. cerevisiae</td><td>240 bp</td><td>47.1%</td><td>33.31 (55.36)</td><td>0.677</td><td>0.604</td><td>0.811</td><td>0.867</td></tr>
+              <tr><td>RBCS1A (NM_105379.4)</td><td>A. thaliana</td><td>240 bp</td><td>52.5%</td><td>39.95 (59.88)</td><td>0.786</td><td>0.538</td><td>0.664</td><td>0.861</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="hasan-val-grid">
+          <div class="hasan-card">
+            <h3 style="color:var(--hasan-sky);">Validated Biological Use Cases &amp; Citations</h3>
+            <ul class="hasan-val-list">
+              <li><strong>Heterologous Expression Audit (Human <em>INS</em> → <em>E. coli</em>):</strong> Optimizing 333 bp preproinsulin for <em>E. coli</em> raises <em>E. coli</em> CAI from <strong>0.6537 → 1.0000 (+0.3463)</strong> and Fop from <strong>49.5% → 99.1%</strong> while preserving 100% (111/111 aa) protein identity.</li>
+              <li><strong>Clinical Hemoglobinopathy Panel (Human <em>HBB</em>):</strong> Resolves sickle-cell <code>c.20A&gt;T</code> (Missense, Codon 7 GAG→GTG), Mediterranean β-thalassemia <code>c.118C&gt;T</code> (Nonsense, Codon 40 CAG→TAG), and IVS-I-1 <code>c.92+1G&gt;A</code> (Splice donor).</li>
+              <li><strong>Thermodynamic Accuracy:</strong> Across 40 diverse 18–26 nt oligos (50 mM Na⁺), naive Wallace Rule deviates from SantaLucia (1998) NN Tm by <strong>10.48 °C MAE</strong> (max 19.04 °C).</li>
+              <li><strong>Primary References:</strong> Sharp &amp; Li (1987) <em>Nucleic Acids Res</em> 15:1281 · Wright (1990) <em>Gene</em> 87:23 · Nakamura et al. (2000) Kazusa Database · SantaLucia (1998) <em>PNAS</em> 95:1460 · den Dunnen et al. (2016) HGVS.</li>
+            </ul>
+          </div>
+
+          <div class="hasan-card">
+            <h3 style="color:var(--hasan-wn);">Honest Scope &amp; Scientific Limitations</h3>
+            <ul class="hasan-val-list">
+              <li><strong>CAI Reference Tables:</strong> Uses Kazusa genome-wide codon-usage tables (<em>H. sapiens, E. coli, S. cerevisiae, A. thaliana</em>) rather than organism-specific highly-expressed ribosomal gene subsets; cross-species CAI comparisons should account for differing reference-table skew.</li>
+              <li><strong>Self-Referenced CPB:</strong> Codon Pair Bias computes internal <code>mean log(P_obs(a,b) / [P(a)·P(b)])</code> from the input sequence's own single-codon frequencies rather than an external organism-wide dicodon matrix.</li>
+              <li><strong>Exact Fop Denominator:</strong> Optimal codons include the top-frequency triplet per sense amino acid (including single-codon <code>ATG</code> Met and <code>TGG</code> Trp), divided by all complete triplets in frame +1 (including terminal stop codons if present).</li>
+              <li><strong>Splice Notation Scope:</strong> Intronic HGVS inputs (e.g. <code>c.92+1G&gt;A</code>) flag canonical donor/acceptor sites from coordinate notation without validating full genomic intronic consensus sequences.</li>
+              <li><strong>Canonical ATG ORFs Only:</strong> The 6-frame ORF finder detects canonical <code>ATG → TAA/TAG/TGA</code> frames; non-canonical prokaryotic starts (<code>GTG</code>, <code>TTG</code>) are not called.</li>
+              <li><strong>Research &amp; Educational Use Only:</strong> Not intended as a clinical diagnostic device; experimental validation is required for clinical or therapeutic work.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
     </main>
 
     <footer class="hasan-glass hasan-footer">
@@ -1886,10 +1974,11 @@
           <img class="hasan-disc-img hasan-logo-bind" src="logo.webp" alt="Hasan Codon Studio emblem" width="108" height="108">
         </div>
       </div>
-      <div class="hasan-motto">HASAN CODON STUDIO · WE SEEK · WE GAIN · WE GIVE · <span lang="ur" dir="rtl">والسلام</span></div>
+      <div class="hasan-motto">HASAN CODON STUDIO v2.0.0 · WE SEEK · WE GAIN · WE GIVE · <span lang="ur" dir="rtl">والسلام</span></div>
       <p class="hasan-footer-sub">
-        Built by <strong>Tahir Hasan</strong> · MSc Molecular &amp; Medical Biotechnology, University of Verona ·
+        Built by <strong>Tahir Hasan</strong> · MSc Molecular &amp; Medical Biotechnology, University of Verona · MIT License ·
         <a href="https://tahir-hasan-farooqi.github.io/" style="color:var(--hasan-sky)">Portfolio</a> ·
+        <a href="https://tahir-hasan-farooqi.github.io/hasan-primer-studio/" style="color:var(--hasan-ok)">Hasan Primer Studio</a> ·
         <a href="https://github.com/tahir-hasan-farooqi/hasan-codon-studio" style="color:var(--hasan-pr2)">GitHub</a>
       </p>
     </footer>
@@ -1954,6 +2043,12 @@
         host: 'human',
         variant: 'c.6T>C',
         note: 'Loaded 21 bp PCR Primer (calibrated oligo range for NN Tm)'
+      },
+      hbb: {
+        seq: '>Homo_sapiens_HBB_exons1_2 | NM_000518.5 | Hemoglobin_Beta\nATGGTGCATCTGACTCCTGAGGAGAAGTCTGCCGTTACTGCCCTGTGGGGCAAGGTGAACGTGGATGAAGTTGGTGGTGAGGCCCTGGGCAGGCTGCTGGTGGTCTACCCTTGGACCCAGAGGTTCTTTGAGTCCTTTGGGGATCTGTCCACTCCTGATGCTGTTATGGGCAACCCTAAGGTGAAGGCTCATGGCAAGAAAGTGCTCGGTGCCTTTAGTGATGGCCTGGCTCACCTGGACAACCTCAAGGGCACCTTTGCCACACTGAGTGAGCTGCACTGTGACAAGCTGCACGTGGATCCTGAGAACTTCAGG',
+        host: 'human',
+        variant: 'c.20A>T',
+        note: 'Loaded Human HBB beta-globin CDS (315 bp) with HbS sickle-cell variant c.20A>T'
       }
     };
 
@@ -3182,9 +3277,14 @@
         });
 
         let debounceTimer = null;
+        let rafPending = false;
         const scheduleAnalyse = () => {
           clearTimeout(debounceTimer);
-          debounceTimer = setTimeout(hasanAnalyse, 140);
+          debounceTimer = setTimeout(() => {
+            if (rafPending) return;
+            rafPending = true;
+            requestAnimationFrame(() => { rafPending = false; hasanAnalyse(); });
+          }, 140);
         };
         inputEl.addEventListener('input', scheduleAnalyse);
         varEl.addEventListener('input', scheduleAnalyse);

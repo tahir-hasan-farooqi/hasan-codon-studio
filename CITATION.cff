@@ -1,0 +1,35 @@
+cff-version: 1.2.0
+message: "If you use Hasan Codon Studio in your research or teaching, please cite it using the metadata below."
+type: software
+title: "Hasan Codon Studio: Precision Multi-Host Codon Usage, Variant Consequence & Thermodynamic Sequence Analysis Workstation"
+version: 2.0.0
+date-released: "2026-12-25"
+license: MIT
+repository-code: "https://github.com/tahir-hasan-farooqi/hasan-codon-studio"
+url: "https://tahir-hasan-farooqi.github.io/hasan-codon-studio/"
+authors:
+  - family-names: "Hasan"
+    given-names: "Tahir"
+    affiliation: "University of Verona — MSc Molecular & Medical Biotechnology"
+    email: "thasanfarooqi@gmail.com"
+keywords:
+  - bioinformatics
+  - codon-usage
+  - codon-adaptation-index
+  - effective-number-of-codons
+  - rscu
+  - hgvs-variants
+  - orf-finder
+  - santalucia-tm
+  - molecular-biotechnology
+  - reproducible-research
+abstract: >
+  Hasan Codon Studio is an open-source, zero-login client-side web workstation and
+  zero-dependency Python CLI for precision codon bias, sequence composition, 6-frame
+  ORF discovery, HGVS coding variant consequence prediction, and SantaLucia (1998)
+  nearest-neighbor melting temperature analysis. It implements 22 validated metrics
+  — including Sharp & Li (1987) CAI across four Kazusa host reference tables
+  (Human, E. coli, S. cerevisiae, A. thaliana), stop-free Wright (1990) ENC with
+  neutral GC3s expectation curve, RSCU, Fop, self-referenced Codon Pair Bias,
+  CpG O/E, GC/AT skew, and FASTA/FASTQ/GFF3/VCF parsing — with automated CI
+  verification ensuring < 1e-9 numerical parity between browser JavaScript and Python.
